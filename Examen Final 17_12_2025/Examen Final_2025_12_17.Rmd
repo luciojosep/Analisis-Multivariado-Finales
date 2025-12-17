@@ -1,0 +1,162 @@
+---
+title: "Examen Final Análisis Multivariado"
+output: pdf_document
+date: "`r Sys.Date()+1`"
+---
+
+```{r setup, include=FALSE}
+knitr::opts_chunk$set(echo = TRUE,eval = FALSE)
+```
+
+1. Considerar las bases `df_a`, `df_b` y `df_c` y continúa con su número de legajo.
+
+a. Completar las siguientes funciones para hacer un histograma de ambas variables de cada base, comparándola con una normal de la misma media y desvío. Identifique características de cada distribución.
+
+```{r}
+histGG_Norm=function(Base,x.Ch){
+  mx=mean(____[,_____])
+  sx=_____(Base[,x.Ch])
+  xs=seq(mx-2.5*sx,mx+2.5*sx,length.out=500)
+  ds=dnorm(xs,mx,sx)
+  df_d=data.frame(x=xs,d=ds)
+  GG=Base %>% 
+    ggplot(aes(x=get(_____)))+
+    geom_histogram(mapping=aes(y=..density..),color="blue",fill="white")+
+    geom_line(data = _____,mapping = aes(x=x,y=d),color="red")
+  return(GG)
+}
+
+textGG=function(GG,tL,xL,yL,tS,aTS,atS){
+  GG=GG+
+    labs(title = ______)+
+    xlab(___)+
+    ylab(____)+
+    theme_bw()+
+    theme(title = element_text(size=_____,face = "bold"),
+          axis.title = element_text(size=____,face = "plain"),
+          axis.text = element_text(size=___),
+          plot.title = element_text(hjust=0.5))
+  return(GG)
+}
+```
+
+
+b. ¿Cuál de las bases tiene una distribución de sus columnas que se asemeja a una normal multivariada?
+
+2. Considerar la base `df_pca` y continúa con su número de legajo.
+
+a. Utilizar la siguiente función para hacer PCA y elegir un número de componentes adecuado.
+```{r}
+diagPCA=function(pca){
+  print("Summary:")
+  print(summary(pca))
+  print(screeplot(pca,type ="lines"))
+}
+```
+
+b. Completar la siguiente función para reconstruir las variables originales a partir de los componentes principales elegidos:
+
+```{r}
+recDataRed_svd=function(df,k){
+  n=nrow(___)
+  p=ncol(___)
+  df_sc=scale(___)
+  m_sc=attr(df_sc,"scaled:center")
+  M_sc=matrix(m_sc,nrow=____,ncol=____,byrow = T)
+  s_sc=attr(df_sc,"scaled:scale")
+  svd_Aux=svd(as.matrix(____))
+  u_Aux=svd_Aux$___[,___]
+  d_Aux=diag(svd_Aux$___[___])
+  v_Aux=svd_Aux$___[,___]
+  df_Red=u_Aux%*%d_Aux%*%t(v_Aux)%*%diag(s_sc)+M_sc
+  return(df_Red)
+}
+```
+
+c. Completar la siguiente función para graficar las correlaciones entre variables y componentes principales e identificar qué variable se correlaciona y cómo con cada componente.
+```{r}
+corPlot_PCA=function(pca,ax,col.Ch,tit=""){
+  cPl=fviz_pca_var(___,axes = ____, 
+                   col.var = ____,title=___, 
+                   gradient.cols = c("#00AFBB", "#E7B800", "#FC4E07"))
+  return(cPl)
+}
+```
+3. Considerar la tabla de contingencia denominada `Tab_ca` y continúa con su número de legajo:
+
+  a. Completar la siguiente función para calcular la matriz de valores esperados según independencia.
+```{r}
+EMat=function(Tab){
+  nR=nrow(Tab)
+  nC=ncol(Tab)
+  sR=rowSums(Tab)
+  sC=colSums(Tab)
+  sT=sum(Tab)
+  E=as.matrix(___)%*%t(as.matrix(___))/___
+  colnames(E)=paste0("A",1:nC)
+  rownames(E)=paste0("B",1:nR)
+  return(E)
+}
+```
+  
+  
+  b. Completar la siguiente función para calcular la matriz de desviaciones entre las observaciones y los valores esperados.
+  
+```{r}
+CMat=function(Tab,E){
+  C=(___-___)/sqrt(___)
+  return(C)
+}
+```
+  
+  
+  c. Completar la siguiente función para elegir un número de ejes adecuado según la varianza acumulada.
+```{r}
+pVarEx=function(C){
+  svd_Aux=svd(C)
+  df_pVE=data.frame("Autovalores"=svd_Aux$___^2)
+  df_pVE$Porcentaje_Acumulado=cumsum(df_pVE$Autovalores)*100/sum(df_pVE$Autovalores)
+  return(df_pVE)
+}
+```
+  
+  
+  d. Completar las siguientes funciones para representar cada fila y cada columna en el eje correspondiente e identificar combinaciones de filas frecuentes e infrecuentes.
+```{r}
+rScore=function(C,nRs,k){
+  C=as.matrix(C)
+  CCt=___%*%t(___)
+  eig_Aux=eigen(___)
+  A_Aux=diag(1/sqrt(nRs))
+  rSc=A_Aux%*%eig_Aux$____[,1:k]%*%diag(sqrt(eig_Aux$____[1:k]))
+  rSc=data.frame(rSc)
+  names(rSc)=paste0("Eje",1:k)
+  rSc$Lab=rownames(C)
+  return(rSc)
+}
+
+cScore=function(C,nCs,k){
+  C=as.matrix(C)
+  CtC=t(___)%*%____
+  eig_Aux=eigen(____)
+  B_Aux=diag(1/sqrt(nCs))
+  cSc=B_Aux%*%eig_Aux$____[,1:k]%*%diag(sqrt(eig_Aux$____[1:k]))
+  cSc=data.frame(cSc)
+  names(cSc)=paste0("Eje",___)
+  cSc$Lab=colnames(C)
+  return(cSc)
+}
+
+RepGraf=function(rS,cS,ejs){
+  EjLabs=paste0("Eje",____)
+  GG=rS %>% 
+    ggplot(aes(x=get(EjLabs[1]),y=get(EjLabs[2])))+
+    geom_text(aes(label=____),color="blue")+
+    geom_text(data=cS,aes(label=___),color="red")+
+    theme_bw()+
+    xlab(EjLabs[1])+ylab(EjLabs[2])
+  return(GG)
+}
+```
+  
+
