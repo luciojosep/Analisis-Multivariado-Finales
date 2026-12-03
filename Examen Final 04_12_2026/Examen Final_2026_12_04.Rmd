@@ -1,0 +1,208 @@
+---
+title: "Examen Final Análisis Multivariado"
+output: pdf_document
+date: "2026-12-04"
+---
+
+```{r setup, include=FALSE}
+knitr::opts_chunk$set(echo = TRUE,eval=FALSE)
+require(reticulate)
+```
+
+1. Considerar las bases `df_a`, `df_b` y `df_c` y continúa con su número de legajo.
+
+
+  a. Hacer qq-plots de cada variable, identificar cuáles de las variables tienen distribución parecida a una normal. Completar el siguiente código para evitar reescribir instrucciones similares:
+  
+```{python}
+def GG_qqNorm(Base, x_Ch):
+    fig, ax = plt.subplots()
+    stats.probplot(Base[___], dist=____, plot=ax)
+    ax.get_lines()[0].set_markerfacecolor('blue')
+    ax.get_lines()[0].set_alpha(0.5)
+    ax.get_lines()[1].set_color('red')
+    ax.get_lines()[1].set_linestyle('--')
+    return fig,ax
+```
+
+
+b. Calcular las medias y las matrices de covarianza de cada base. Calcular las distancias de Mahalanobis para los siguientes puntos:
+$$\begin{array}{cc} x & y \\
+\hline 
+1800 & 2200\\
+1700 & 2300\\
+2200 & 1800\\
+1700 & 1700\\
+2300 & 2300\\
+2300 & 1700\\
+\end{array}$$
+considerando los vectores de medias y matrices de covarianza de cada base. Indique lo que observa.
+
+2. Considerar la base `df_pca` y continúa con su número de legajo.
+
+  a. Ajustar el algoritmo PCA a la base:
+  
+```{python,eval=F}
+df_pca=_______
+pca_obj=PCA(n_components=_____)
+pca_obj.fit(df_pca)
+```
+
+  
+  b. Elegir un número de componentes principales adecuados.
+  
+```{python,eval=F}
+def diagPCA(pca_obj):
+  var_exp = pca_obj._____
+  cum_var = np._____(var_exp)
+  summary_df = pd.DataFrame({'Standard deviation': np.sqrt(pca_obj.______),
+      'Proportion of Variance': var_exp,'Cumulative Proportion': cum_var}, 
+      index=[f"PC{i+1}" for i in range(len(var_exp))])
+  print("Summary:")
+  print(summary_df)
+  fig, ax = plt.subplots()
+  ax.plot(range(1, len(_____) + 1), var_exp, 'o-', color='blue')
+  ax.set_xlabel("Componente Principal")
+  ax.set_ylabel("Proporción de Varianza Explicada")
+  ax.set_title("Screeplot")
+  ax.grid(True, linestyle='--', alpha=0.5)
+  plt.show()
+```
+
+
+  b. Reconstruir la base reduciendo la dimensión a dicho número utilizando los resultados de svd.
+    
+```{python,eval=F}
+def recDataRed_svd(df,k,ms,sds):
+  
+  U, s, Vt = np.linalg.svd(df, full_matrices=False)
+
+  U_k = U[______]
+  S_k = np.diag(s[_____])
+  Vt_k = Vt[____]
+
+  X_rec_sc = np.dot(U_k,np.dot(S_k,Vt_k))
+  X_rec = (X_rec_sc * ____) + ____
+  df_rec=pd.DataFrame(X_rec, index=df.index, columns=df.columns)
+  return df_rec
+```
+    
+  c. Graficar los datos proyectados en los componentes principales elegidos. Agregar color según cuán bien representadas están las observaciones en dicha proyección
+  
+```{python,eval=F}
+def calcular_cos2_obs(scores):
+    scores_sq = scores**2
+    dist2_total = scores_sq.sum(axis=1)
+    cos2_df = scores_sq.div(dist2_total, axis=0)
+    return cos2_df
+
+def scorePlot_PCA(df,pca_obj, axes=[1, 2], col_ch=None, tit=""):
+  pc_x, pc_y = f"PC{axes[0]}", f"PC{axes[1]}"
+  nComp=pca_obj._____.shape[0]
+  scores=pca_obj.______(df)
+  scores=pd.DataFrame(scores,index=df.index,columns=["PC"+str(i+1) for i in range(nComp)])
+  fig, ax = plt.subplots()
+
+  if col_ch is None:
+    ax.scatter(____[pc_x], ____[pc_y], alpha=0.7)
+  else:
+    if col_ch in df.columns:
+      scatter = ax.scatter(____[pc_x], ____[pc_y], c=df[____], cmap="viridis", alpha=0.7)
+      plt.colorbar(scatter, ax=ax, label=col_ch)
+    elif col_ch in scores.columns:
+      scatter = ax.scatter(____[pc_x], _____[pc_y], c=scores[____], cmap="viridis", alpha=0.7)
+      plt.colorbar(scatter, ax=ax, label=col_ch)
+    elif col_ch=="cos2":
+      cos2_df = calcular_cos2_obs(scores)
+      cos2_plano = cos2_df[pc_x] + cos2_df[pc_y]
+      scatter = ax.scatter(____[pc_x], ____[pc_y], c=cos2_plano, cmap=____, alpha=0.7)
+      cmap = mpl.colormaps['coolwarm']
+      norm = mcolors.Normalize(vmin=0, vmax=1)  
+      sm = cm.ScalarMappable(cmap=cmap, norm=norm)
+      sm.set_array([])
+      cbar = plt.colorbar(sm, ax=ax, fraction=0.05, pad=0.04)
+      cbar.set_label("cos2")
+    else:
+      raise ValueError("Opción de color inválida")
+  
+  ax.set_xlabel(pc_x)
+  ax.set_ylabel(pc_y)
+  ax.set_title(tit)
+  ax.grid(True, linestyle='--', alpha=0.5)
+  return ax
+```
+
+3. Considerar la base `df_mds` y continúa con su número de legajo.
+
+  a. Proyectar las distancias de Minkowski con $p=3$ y $p=0.5$ sobre un número adecuado de componentes. Comentar las diferencias que observa con los distintos valores de $p$.
+    
+```{python,eval=F}
+# Criterios de evaluación de autovalores
+def cSoloPos(eigs):
+    sEig = np.sort(eigs)[::-1]
+    pos_mask = sEig > 0
+    return np.cumsum(sEig) / np.sum(sEig[pos_mask])
+
+def cAbs(eigs):
+    sEig = np.sort(eigs)[::-1]
+    return np.cumsum(np.abs(sEig)) / np.sum(np.abs(sEig))
+
+def cSq(eigs):
+    sEig = np.sort(eigs)[::-1]
+    return np.cumsum(sEig**2) / np.sum(sEig**2)
+
+def mds_Mink(df, k, p=1):
+    dMat = squareform(pdist(df.____, metric=____, p=p))
+    n = dMat.____[____]
+
+    H = np.____(n) - np.____((n, n)) / n
+    B = -1/2 * np.dot(np.dot(____, (____**2)), ____)
+
+    eig_vals, eig_vecs = np.linalg.____(____)
+
+    print("Autovalores:")
+    print(eig_vals[____])
+    print("Criterio Sólo Positivos:")
+    print(cSoloPos(eig_vals)[____])
+    print("Criterio Módulo:")
+    print(cAbs(eig_vals)[____])
+    print("Criterio Cuadrados:")
+    print(cSq(eig_vals)[____])
+
+    points = np.dot(____[____],np.diag(np.sqrt(____[____])))
+    df_mds = pd.DataFrame(points, columns=[f"Dim{i+1}" for i in range(k)], index=df.index)
+    return pd.concat([df_mds, df], axis=1)
+```
+    
+
+  b. Graficar las observaciones sobre las componentes elegidas. Agregar color según otras variables para identificar las variables que guían la disimilitud.
+
+```{python,eval=F}
+def repGrafMDS(df_mds, dims=[1, 2], col_ch=None):
+    fig, ax = plt.subplots()
+    d1, d2 = f"Dim{dims[0]}", f"Dim{dims[1]}"
+
+    ax.scatter(df_mds[d1], df_mds[d2], alpha=0)
+    if col_ch is None:
+      for i in range(df_mds.shape[0]):
+        ax.text(df_mds.loc[df_mds.____[i],____],df_mds.loc[df_mds.____[i],____],s=df_mds.____[i],alpha=0.8)
+    else:
+      if col_ch in df_mds.columns:
+        v_min, v_max = df_mds[____].min(), df_mds[____].max()
+        norm = mcolors.Normalize(vmin=v_min, vmax=v_max)
+        cmap = plt.get_cmap("viridis")
+        for i in range(df_mds.shape[0]):
+          color_texto = cmap(norm(df_mds.loc[df_mds.____[i],____]))
+          ax.text(df_mds.loc[df_mds.____[i],____],df_mds.loc[df_mds.____[i],____],s=df_mds.____[i],alpha=0.8,c=color_texto)
+        sm = plt.cm.ScalarMappable(cmap="viridis", norm=norm)
+        sm.set_array([])
+        fig.colorbar(sm, ax=ax, label=____)
+      else:
+        raise ValueError("Opción de color inválida")
+        
+    ax.set_xlabel(d1)
+    ax.set_ylabel(d2)
+    ax.set_title("Representación MDS")
+    ax.grid(True, linestyle='--', alpha=0.5)
+    return ax
+```
